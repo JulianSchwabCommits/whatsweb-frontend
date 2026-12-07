@@ -4,6 +4,7 @@ import type {
   AuthResponse,
   User,
 } from '@/types/auth';
+import { BACKEND_URL } from './env';
 
 // Keys for localStorage
 const TOKEN_KEY = 'access_token';
@@ -36,11 +37,7 @@ export class AuthService {
 
   // base url
 
-  private static get baseUrl(): string {
-    const url = process.env.NEXT_PUBLIC_BACKEND_URL;
-    if (!url) throw new Error('NEXT_PUBLIC_BACKEND_URL is not defined');
-    return url;
-  }
+  private static readonly baseUrl = BACKEND_URL;
 
   // public api
 
@@ -66,6 +63,16 @@ export class AuthService {
     const { accessToken } = await res.json();
     this.setAccessToken(accessToken);
     return accessToken;
+  }
+
+  /** The access token, refreshed first if it expires within 30 seconds. */
+  static async getFreshToken(): Promise<string> {
+    const token = this.getAccessToken();
+    if (token) {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      if (JSON.parse(atob(payload)).exp * 1000 > Date.now() + 30_000) return token;
+    }
+    return this.refreshToken();
   }
 
   static async getCurrentUser(): Promise<User> {
@@ -101,7 +108,7 @@ export class AuthService {
   }
 
   static getAccessToken(): string | null {
-    return this.getItem<string>(TOKEN_KEY);
+    return isBrowser ? localStorage.getItem(TOKEN_KEY) : null;
   }
 
   // internal helpers

@@ -1,21 +1,16 @@
-import { io, Socket } from 'socket.io-client';
+import { AuthService } from './auth-service';
+import { ChatSocket } from './chat-socket';
 import { BACKEND_URL } from './env';
 import { toast } from 'sonner';
 
 class ChatService {
-  private socket: Socket | null = null;
+  private socket: ChatSocket | null = null;
 
-  connect(token: string) {
+  connect() {
     this.disconnect();
 
-    this.socket = io(BACKEND_URL, {
-      auth: { token },
-      transports: ['websocket'],
-      autoConnect: true,
-      reconnection: true,
-      reconnectionDelay: 1000,
-      reconnectionAttempts: 5,
-    });
+    const url = `${location.origin.replace(/^http/, 'ws')}${BACKEND_URL}/ws`;
+    this.socket = new ChatSocket(url, () => AuthService.getFreshToken());
 
     this.socket.on('authenticated', ({ userId }) => {
       console.log('Socket authenticated:', userId);
@@ -23,6 +18,7 @@ class ChatService {
 
     this.socket.on('error', this.handleError);
     this.socket.on('connect_error', this.handleConnectError);
+    this.socket.connect();
   }
 
   disconnect() {
@@ -35,7 +31,7 @@ class ChatService {
     return !!this.socket?.connected;
   }
 
-  getSocket(): Socket | null {
+  getSocket(): ChatSocket | null {
     return this.socket;
   }
 
