@@ -110,25 +110,15 @@ export function useSocket() {
       addMessage(`[Error] ${errorMsg}`);
     };
 
-    const handleConnectError = async (error: any) => {
-      if (error.message === "Unauthorized") {
-        try {
-          const newToken = await AuthService.refreshToken();
-          socket.auth = { token: newToken };
-          socket.connect();
-        } catch {
-          toast.error("Session expired", {
-            description: "Please login again to continue",
-            action: { label: "Login", onClick: () => (window.location.href = "/login") },
-          });
-          setTimeout(() => (window.location.href = "/login"), 2000);
-        }
-      } else {
-        toast.error("Connection failed", {
-          description: error.message || "Unable to connect to server",
-        });
-      }
+    // The socket retries by itself; only a session that cannot be refreshed needs the user.
+    const handleConnectError = (error: any) => {
+      if (error.message !== "Session expired") return;
+      toast.error("Session expired", { description: "Please login again to continue" });
+      AuthService.logout().finally(() => (window.location.href = "/login"));
     };
+
+    // The socket may have opened before these listeners were attached.
+    setIsConnected(socket.connected);
 
     socket.on("connect", handleConnect);
     socket.on("disconnect", handleDisconnect);

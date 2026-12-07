@@ -96,7 +96,7 @@ export default function RegisterPage() {
                 value={formData.username}
                 onChange={(e) => setFormData({ ...formData, username: e.target.value })}
                 required
-                minLength={2}
+                minLength={3}
                 disabled={loading}
               />
             </div>
@@ -112,7 +112,7 @@ export default function RegisterPage() {
                 value={formData.fullName}
                 onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
                 required
-                minLength={2}
+                minLength={3}
                 disabled={loading}
               />
             </div>

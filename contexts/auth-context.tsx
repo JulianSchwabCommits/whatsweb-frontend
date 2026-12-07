@@ -20,11 +20,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Helper to connect WebSocket if token exists
-  const connectSocket = useCallback((token: string) => {
-    chatService.connect(token);
-  }, []);
-
   // Initialize auth on mount
   useEffect(() => {
     const initAuth = async () => {
@@ -37,14 +32,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         const userData = await AuthService.getCurrentUser();
         setUser(userData);
-        connectSocket(token);
+        chatService.connect();
       } catch {
         // Token invalid or expired, try refresh
         try {
-          const newToken = await AuthService.refreshToken();
+          await AuthService.refreshToken();
           const userData = await AuthService.getCurrentUser();
           setUser(userData);
-          connectSocket(newToken);
+          chatService.connect();
         } catch {
           await AuthService.logout();
         }
@@ -54,19 +49,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     initAuth();
-  }, [connectSocket]);
+  }, []);
 
   const login = useCallback(async (credentials: LoginRequest) => {
     const result = await AuthService.login(credentials);
     setUser(result.user);
-    connectSocket(result.accessToken);
-  }, [connectSocket]);
+    chatService.connect();
+  }, []);
 
   const register = useCallback(async (data: RegisterRequest) => {
     const result = await AuthService.register(data);
     setUser(result.user);
-    connectSocket(result.accessToken);
-  }, [connectSocket]);
+    chatService.connect();
+  }, []);
 
   const logout = useCallback(async () => {
     await AuthService.logout();
